@@ -124,14 +124,17 @@ try {
 } catch {
   messages = [];
 }
-
 function save() {
-  localStorage.setItem(
-    "aksik_messages",
-    JSON.stringify(messages)
-  );
+  try {
+    localStorage.setItem(
+      "aksik_messages",
+      JSON.stringify(messages)
+    );
+  } catch (error) {
+    alert("Не удалось сохранить историю чата");
+    console.error(error);
+  }
 }
-
 function render() {
   chat.innerHTML = "";
 
