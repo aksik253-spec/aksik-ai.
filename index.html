@@ -1,66 +1,194 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#64b5f6">
+<link rel="manifest" href="/manifest.json">
 <title>Aksik AI</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#eef7ff;color:#173b59}
-header{padding:22px;text-align:center;background:#d9efff}
-h1{margin:0;color:#168bd1}
-main{max-width:650px;margin:25px auto;padding:15px}
-#chat{height:55vh;overflow:auto;background:white;border-radius:18px;padding:15px}
-.msg{padding:12px;margin:10px 0;border-radius:12px;background:#e5f4ff}
-.user{background:#d4eaff;text-align:right}
-form{display:flex;gap:8px;margin-top:12px}
-input{flex:1;min-width:0;padding:15px;border:1px solid #acd9f5;border-radius:12px}
-button{border:0;border-radius:12px;background:#168bd1;color:white;padding:14px}
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#eef7ff;
+  color:#173b59;
+}
+
+header {
+  padding:20px;
+  text-align:center;
+  background:#d9efff;
+}
+
+h1 { margin:0; color:#168bd1; }
+
+main {
+  max-width:650px;
+  margin:20px auto;
+  padding:15px;
+}
+
+#chat {
+  height:55vh;
+  min-height:300px;
+  overflow:auto;
+  background:white;
+  border-radius:18px;
+  padding:15px;
+}
+
+.msg {
+  padding:12px;
+  margin:10px 0;
+  border-radius:12px;
+  background:#e5f4ff;
+  overflow-wrap:anywhere;
+}
+
+.user {
+  background:#d4eaff;
+  text-align:right;
+}
+
+form {
+  display:flex;
+  gap:8px;
+  margin-top:12px;
+}
+
+input {
+  flex:1;
+  min-width:0;
+  padding:15px;
+  border:1px solid #acd9f5;
+  border-radius:12px;
+  font-size:16px;
+}
+
+button {
+  border:0;
+  border-radius:12px;
+  background:#168bd1;
+  color:white;
+  padding:14px;
+  cursor:pointer;
+}
+
+.clear {
+  margin-top:12px;
+  background:#e1eff9;
+  color:#173b59;
+}
+
 </style>
 </head>
-<link rel="manifest" href="/manifest.json">
 
-<meta name="theme-color" content="#64b5f6">
+<body>
+
+<header>
+  <h1>💎 Aksik AI</h1>
+  <p>Твой личный искусственный интеллект</p>
+</header>
+
+<main>
+
+<div id="chat"></div>
+
+<form id="form">
+  <input id="message"
+    placeholder="Напиши сообщение..."
+    autocomplete="off">
+  <button type="submit">➤</button>
+</form>
+
+<button class="clear" id="clear">
+  Очистить историю
+</button>
+
+</main>
 
 <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js");
+const chat = document.getElementById("chat");
+const form = document.getElementById("form");
+const input = document.getElementById("message");
+
+let messages = [];
+
+try {
+  messages = JSON.parse(
+    localStorage.getItem("aksik_messages") || "[]"
+  );
+} catch {
+  messages = [];
+}
+
+function save() {
+  localStorage.setItem(
+    "aksik_messages",
+    JSON.stringify(messages)
+  );
+}
+
+function render() {
+  chat.innerHTML = "";
+
+  if (messages.length === 0) {
+    messages.push({
+      role:"ai",
+      text:"Привет! Я Aksik AI. Чем могу помочь?"
+    });
+    save();
+  }
+
+  messages.forEach(message => {
+    const div = document.createElement("div");
+    div.className = "msg " +
+      (message.role === "user" ? "user" : "");
+
+    div.textContent = message.text;
+    chat.appendChild(div);
   });
+
+  chat.scrollTop = chat.scrollHeight;
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+
+  const value = input.value.trim();
+  if (!value) return;
+
+  messages.push({
+    role:"user",
+    text:value
+  });
+
+  messages.push({
+    role:"ai",
+    text:"Я пока работаю без подключённой ИИ-модели. Моя история сообщений сохраняется!"
+  });
+
+  save();
+  render();
+  input.value = "";
+});
+
+document.getElementById("clear").onclick = () => {
+  messages = [];
+  save();
+  render();
+};
+
+render();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js")
+    .catch(error => console.log(error));
 }
 </script>
-<body>
-<header><h1>💎 Aksik AI</h1><p>Твой личный искусственный интеллект</p></header>
-<main>
-<div id="chat">
-<div class="msg">Привет! Я Aksik AI. Чем могу помочь?</div>
-</div>
-<form id="form">
-<input id="message" placeholder="Напиши сообщение..." autocomplete="off">
-<button>➤</button>
-</form>
-</main>
-<script>
-const form=document.getElementById('form');
-const input=document.getElementById('message');
-const chat=document.getElementById('chat');
 
-form.addEventListener('submit',async e=>{
-e.preventDefault();
-const value=input.value.trim();
-if(!value)return;
-const user=document.createElement('div');
-user.className='msg user';
-user.textContent=value;
-chat.appendChild(user);
-input.value='';
-const reply=document.createElement('div');
-reply.className='msg';
-reply.textContent='Пока я работаю в демонстрационном режиме. Для настоящих ответов ИИ нужно подключить AI API.';
-chat.appendChild(reply);
-chat.scrollTop=chat.scrollHeight;
-});
-</script>
 </body>
 </html>
