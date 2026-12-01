@@ -1,0 +1,11 @@
+{
+  "name": "Aksik AI",
+  "short_name": "Aksik AI",
+  "description": "Мой собственный искусственный интеллект",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#64b5f6",
+  "orientation": "portrait",
+  "icons": []
+}
