@@ -19,6 +19,17 @@ input{flex:1;min-width:0;padding:15px;border:1px solid #acd9f5;border-radius:12p
 button{border:0;border-radius:12px;background:#168bd1;color:white;padding:14px}
 </style>
 </head>
+<link rel="manifest" href="/manifest.json">
+
+<meta name="theme-color" content="#64b5f6">
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js");
+  });
+}
+</script>
 <body>
 <header><h1>💎 Aksik AI</h1><p>Твой личный искусственный интеллект</p></header>
 <main>
