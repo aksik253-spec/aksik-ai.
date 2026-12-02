@@ -115,6 +115,8 @@ const chat = document.getElementById("chat");
 const form = document.getElementById("form");
 const input = document.getElementById("message");
 
+const API_URL = "https://aksik253.workers.dev";
+
 let messages = [];
 
 try {
@@ -124,33 +126,21 @@ try {
 } catch {
   messages = [];
 }
+
 function save() {
-  try {
-    localStorage.setItem(
-      "aksik_messages",
-      JSON.stringify(messages)
-    );
-  } catch (error) {
-    alert("Не удалось сохранить историю чата");
-    console.error(error);
-  }
+  localStorage.setItem(
+    "aksik_messages",
+    JSON.stringify(messages)
+  );
 }
+
 function render() {
   chat.innerHTML = "";
-
-  if (messages.length === 0) {
-    messages.push({
-      role:"ai",
-      text:"Привет! Я Aksik AI. Чем могу помочь?"
-    });
-    save();
-  }
 
   messages.forEach(message => {
     const div = document.createElement("div");
     div.className = "msg " +
       (message.role === "user" ? "user" : "");
-
     div.textContent = message.text;
     chat.appendChild(div);
   });
@@ -158,34 +148,113 @@ function render() {
   chat.scrollTop = chat.scrollHeight;
 }
 
-form.addEventListener("submit", event => {
+if (messages.length === 0) {
+  messages.push({
+    role: "ai",
+    text: "Привет! Я Aksik AI. Чем могу помочь?"
+  });
+  save();
+}
+
+render();
+
+form.addEventListener("submit", async event => {
   event.preventDefault();
 
   const value = input.value.trim();
   if (!value) return;
 
   messages.push({
-    role:"user",
-    text:value
+    role: "user",
+    text: value
   });
 
+  input.value = "";
+  input.disabled = true;
+
+  const button = form.querySelector("button");
+  button.disabled = true;
+
   messages.push({
-    role:"ai",
-    text:"Я пока работаю без подключённой ИИ-модели. Моя история сообщений сохраняется!"
+    role: "ai",
+    text: "Думаю..."
   });
+
+  render();
+
+  try {
+    const apiMessages = [
+      {
+        role: "system",
+        content: "Ты Aksik AI, дружелюбный помощник. Отвечай на русском языке."
+      },
+      ...messages
+        .filter(m => m.text !== "Думаю...")
+        .filter(m => m.role === "user" || m.role === "ai")
+        .map(m => ({
+          role: m.role === "ai" ? "assistant" : "user",
+          content: m.text
+        }))
+    ];
+
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messages: apiMessages
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || "Ошибка подключения к ИИ"
+      );
+    }
+
+    const answer =
+      data.choices?.[0]?.message?.content;
+
+    if (!answer) {
+      throw new Error("ИИ не вернул ответ");
+    }
+
+    messages.pop();
+
+    messages.push({
+      role: "ai",
+      text: answer
+    });
+
+  } catch (error) {
+    messages.pop();
+
+    messages.push({
+      role: "ai",
+      text: "Ошибка: " + error.message
+    });
+  }
 
   save();
   render();
-  input.value = "";
+
+  input.disabled = false;
+  button.disabled = false;
+  input.focus();
 });
 
 document.getElementById("clear").onclick = () => {
   messages = [];
+  messages.push({
+    role: "ai",
+    text: "История очищена! Привет, я Aksik AI."
+  });
   save();
   render();
 };
-
-render();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js")
